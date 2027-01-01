@@ -1,0 +1,29 @@
+0 0x000 2001FF9C addi $1, $0, -100 # dividend
+1 0x004 20020007 addi $2, $0, 7 # divisor
+2 0x008 00013FC3 sra  $7, $1, 31 # $7 = 0 or -1, sign of dividend
+3 0x00C 000247C3 sra  $8, $2, 31 # $8 = 0 or -1, sign of divisor
+4 0x010 14E00001 bne  $7, $0, NEG_N # dividend negative?
+5 0x014 08000007 j    ABS_N
+6 0x018 00010822 NEG_N  sub  $1, $0, $1 # $1 = |dividend|
+7 0x01C 15000001 ABS_N  bne  $8, $0, NEG_D # divisor negative?
+8 0x020 0800000A j    ABS_D
+9 0x024 00021022 NEG_D  sub  $2, $0, $2 # $2 = |divisor|
+10 0x028 00001821 ABS_D  addu $3, $0, $0 # Q = 0, the running count
+11 0x02C 00202021 addu $4, $1, $0       # R = |dividend|
+12 0x030 00822822 LOOP sub  $5, $4, $2       # trial subtract, $5 = R - D
+13 0x034 28A60000 slti $6, $5, 0  # $6 = 1 when R < D
+14 0x038 14C00003 bne  $6, $0, DONE # too small, finished
+15 0x03C 00A02021 addu $4, $5, $0   # it fits: R = R - D
+16 0x040 20630001 addi $3, $3, 1   # count one more divisor
+17 0x044 0800000C j    LOOP
+18 0x048 00E84822 DONE   sub  $9, $7, $8       # non zero when signs differ
+19 0x04C 15200001 bne  $9, $0, NEG_Q
+20 0x050 08000016 j    SIGN_R
+21 0x054 00031822 NEG_Q  sub  $3, $0, $3       # quotient is negative
+22 0x058 14E00001 SIGN_R bne  $7, $0, NEG_R    # remainder follows the dividend
+23 0x05C 08000019 j    STORE
+24 0x060 00042022 NEG_R  sub  $4, $0, $4       # remainder is negative
+25 0x064 200A0080 STORE  addi $10, $0, 128     # byte 128 = word 32
+26 0x068  AD430000 sw   $3, 0($10)       # quotient  -> word 32
+27 0x06C  AD440004 sw   $4, 4($10)       # remainder -> word 33
+28 0x070  0800001C HALT   j    HALT
